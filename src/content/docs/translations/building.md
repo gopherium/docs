@@ -36,6 +36,7 @@ writeFileSync('languages/myapp.pot', pot({
 - `sources` are the globs holding your messages.
 - `ignored` optionally names paths inside those globs to skip.
 - `goRoots` optionally names directories of Go source to read too.
+- `manifests` optionally names globs of plugin manifests to read too.
 
 It finds four call shapes: `__` for a plain message, `_x` when a word
 needs a context to tell two senses apart, `_n` for a plural, and
@@ -66,6 +67,56 @@ Msgid("Save")
 
 `goMessages` is the walk behind it, exported if you need it alone.
 Without `goRoots` no Go source is read at all.
+
+## Messages from plugin manifests
+
+If your plugins describe themselves in a
+[`plugin.json`](/plugins/wiring-and-manifests/#the-manifest), name
+those files in `manifests` and `pot` reads them too:
+
+```ts
+pot({
+	domain: 'myapp',
+	root: process.cwd(),
+	sources: ['src/**/*.ts'],
+	manifests: ['plugins/*/plugin.json'],
+})
+```
+
+The globs are read from `root`, like `sources`. From each manifest
+`pot` takes the `name` and `description`, and the `label` and `help`
+of each entry in `settings`, each key read in lower case:
+
+```json
+{
+  "id": "events",
+  "name": "Events",
+  "description": "Sell seats for your events",
+  "backend": "github.com/you/myapp/plugins/events",
+  "settings": [
+    {
+      "key": "max_seats", "type": "count", "default": "4", "min": 1,
+      "label": "Seats per booking", "help": "The most seats one booking can hold"
+    }
+  ],
+  "menu": [{ "label": "Reservations", "screen": "reservations", "capability": "events.manage" }]
+}
+```
+
+This one gives the template four messages. Every other key is
+ignored, so `id`, `backend` and the menu entry's `label` stay out. An
+empty or `null` value stays out too. Next to each message the template
+writes the manifest's path, such as `plugins/events/plugin.json`, so a
+translator can see where it came from.
+
+`pot` rejects a glob that matches no file, a path it cannot read as a
+file, a manifest that is not a JSON object, a `settings` that is not a
+list of objects, and any of the four keys it reads holding something
+other than text. The error names the glob or the manifest.
+
+`manifests` reads its globs through Node's `fs.globSync`, which is
+stable from Node 22.17. On Node 22.13 to 22.16 it works but prints
+Node's experimental warning.
 
 ## Compiling catalogues
 
