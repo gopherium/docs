@@ -119,7 +119,7 @@ export default defineConfig({
 				},
 				{
 					label: 'Files',
-					items: [{ slug: 'files/postgres' }],
+					items: [{ slug: 'files/postgres' }, { slug: 'files/serving' }],
 				},
 				{
 					label: 'Testing',
