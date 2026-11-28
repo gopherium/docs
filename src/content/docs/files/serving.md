@@ -51,9 +51,9 @@ an error. An old page that asks for a file a new build replaced gets a
 404 it can handle, never HTML it would run as a script.
 
 The page is read again each time it is sent. So a build read from
-disk, such as through `os.OpenRoot`, shows a new build without a
-restart. An embedded build, as above, changes only when the program is
-built again and restarted.
+disk with `os.DirFS` shows a new build without a restart. An embedded
+build, as above, changes only when the program is built again and
+restarted.
 
 ## How long a browser keeps a file
 
