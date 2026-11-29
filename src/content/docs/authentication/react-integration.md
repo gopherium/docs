@@ -52,6 +52,9 @@ things: your application when signed in, the login screen when signed
 out, and a loading or error state in between. The last two have
 default UI you can replace with props.
 
+Since 0.22.2 it mounts your application again for each signed-in
+account, so no screen keeps the state it held for the last one.
+
 `loginScreen` is a render prop, so you can pass any login UI you
 like. It receives a handler to call once the login succeeds.
 
@@ -62,11 +65,27 @@ the cached session when it sees one. The effect is that a session
 revoked while someone is working brings the login screen straight
 back, from anywhere in the application, with no page reload.
 
+Since 0.22.2 it also keeps the id of the last account the session
+answered. When the session answers a different account, also after a
+sign-out or an expired session, it drops every other cached query
+before your screens render for that account, the same clearing
+`adoptSession` does. The same account coming back keeps its cache.
+The drop needs this client. Objects built above the gate, such as the
+router, do not start afresh, so keep account data out of route
+loaders. Keep account queries below `AuthGate` too. A query mounted
+above it keeps showing its last answer until it renders again, then
+turns pending. One that keeps its previous data as placeholder data
+shows the last account's answer until the next one lands.
+
 Until a site has its first account, nobody can log in. So check
 `isSetupOpen()` first, for example from React Query's `useQuery`.
 While it answers `true`, render your setup wizard in place of
 `AuthGate`. Build the wizard from
 [the setup steps](#setting-up-the-first-account).
+
+After an account change that query turns pending on its next render.
+Once it has answered `false`, keep `AuthGate` in place while it reads
+again.
 
 ## Hooks and the session key
 
