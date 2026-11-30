@@ -112,8 +112,9 @@ uploads from another domain, or check what people upload.
   not found. `.well-known` is the one exception.
 - A path part with a tilde, or ending in a dot or a space, answers not
   found too, since Windows reads `GIT~1` as `.git`.
-- A file that is there but cannot be opened answers 403 when it may not
-  be read, and 500 for any other failure. It never gets the page.
+- A file or folder GoSPA may not read answers 403. A file that is there
+  but fails to open for another reason answers 500. Neither gets the
+  page.
 - The type of a file comes from its extension, the same on every
   system. An extension GoSPA does not know makes the browser download
   the file.
