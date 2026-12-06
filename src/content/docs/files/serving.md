@@ -26,15 +26,18 @@ Laravel app.
 //go:embed all:dist
 var dist embed.FS
 
-build, err := fs.Sub(dist, "dist")
-if err != nil {
-	return err
+func mountAdmin(mux *http.ServeMux) error {
+	build, err := fs.Sub(dist, "dist")
+	if err != nil {
+		return err
+	}
+	admin, err := gospa.App(build, gospa.AppOptions{})
+	if err != nil {
+		return err
+	}
+	mux.Handle("/admin/", http.StripPrefix("/admin", admin))
+	return nil
 }
-admin, err := gospa.App(build, gospa.AppOptions{})
-if err != nil {
-	return err
-}
-mux.Handle("/admin/", http.StripPrefix("/admin", admin))
 ```
 
 Build the app with its mount path as the base, such as
@@ -98,11 +101,14 @@ const apiRoot = document.querySelector('meta[name="api-root"]').content
 ## Serve a public folder
 
 ```go
-root, err := os.OpenRoot("uploads")
-if err != nil {
-	return err
+func mountMedia(mux *http.ServeMux) error {
+	root, err := os.OpenRoot("uploads")
+	if err != nil {
+		return err
+	}
+	mux.Handle("/media/", http.StripPrefix("/media", gospa.Files(root.FS(), gospa.FilesOptions{})))
+	return nil
 }
-mux.Handle("/media/", http.StripPrefix("/media", gospa.Files(root.FS(), gospa.FilesOptions{})))
 ```
 
 `Files` sends each file by its path. A missing file and a folder answer
