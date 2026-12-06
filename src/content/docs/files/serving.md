@@ -37,13 +37,17 @@ if err != nil {
 mux.Handle("/admin/", http.StripPrefix("/admin", admin))
 ```
 
+Build the app with its mount path as the base, such as
+`vite build --base=/admin/`. A default build asks for its scripts
+under `/assets/`, which is outside a mount at `/admin/`.
+
 `App` fails when the build holds no `index.html`. Then each path gets:
 
 | The path | The answer |
 | --- | --- |
 | a file of the build | the file |
 | `index.html` | the page |
-| under `assets/`, no file | not found |
+| `assets` or under it, no file | not found |
 | anywhere else, no file | the page |
 
 Only the page asks for the files under `assets/`, so a missing one is
@@ -62,8 +66,12 @@ content, such as `assets/index-DWLUpakq.js`. When the content changes,
 the name does too. So a browser may keep such a file for a long time
 without asking. GoSPA counts a file as hashed when it sits under
 `assets/` and its name ends in a dash, 8 letters, digits, dashes or
-underscores, and an extension. `HashedMaxAge` sets how long, one year
-when you leave it at zero.
+underscores, and one or more extensions, such as `.js` or `.js.map`.
+`HashedMaxAge` sets how long, one year when you leave it at zero.
+
+A source map, the `.js.map` file, is an exception. Vite names it after
+the hash of its script, so it can change while its name stays the
+same.
 
 The page and every other file get `no-cache`. The browser keeps them
 but checks each one with your program on every load. While nothing
@@ -97,12 +105,12 @@ if err != nil {
 mux.Handle("/media/", http.StripPrefix("/media", gospa.Files(root.FS(), gospa.FilesOptions{})))
 ```
 
-`Files` sends each file by its path. Everything else answers not found:
-a missing file, a folder, or a folder's `index.html` unless asked for
-by name. Use `os.OpenRoot` for a folder on disk. It never follows a
-link out of the folder. `os.DirFS` does, even under `fs.Sub`.
+`Files` sends each file by its path. A missing file and a folder answer
+not found, and a folder's `index.html` is sent only when asked for by
+name. Use `os.OpenRoot` for a folder on disk. It never follows a link
+out of the folder. `os.DirFS` does, even under `fs.Sub`.
 
-An uploaded HTML or SVG file can run scripts on your site. Serve
+An uploaded HTML, SVG or XML file can run scripts on your site. Serve
 uploads from another domain, or check what people upload.
 
 ## Rules both share
@@ -114,9 +122,9 @@ uploads from another domain, or check what people upload.
   sent. Keep secrets out of the folder you serve.
 - A path part with a tilde, or ending in a dot or a space, answers not
   found too, since Windows reads `GIT~1` as `.git`.
-- A file or folder GoSPA may not read answers 403. A file that is there
-  but fails to open for another reason answers 500. Neither gets the
-  page.
+- A path answers 403 when GoSPA is denied the file or a folder on the
+  way to it. A file that is there but fails to open for another reason
+  answers 500. Neither gets the page.
 - The type of a file comes from its extension, the same on every
   system. An extension GoSPA does not know makes the browser download
   the file.
