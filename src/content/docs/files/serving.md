@@ -99,8 +99,8 @@ mux.Handle("/media/", http.StripPrefix("/media", gospa.Files(root.FS(), gospa.Fi
 
 `Files` sends each file by its path. Everything else answers not found:
 a missing file, a folder, or a folder's `index.html` unless asked for
-by name. Use `os.OpenRoot` for a folder on disk. Unlike `os.DirFS`, it
-never follows a link out of the folder.
+by name. Use `os.OpenRoot` for a folder on disk. It never follows a
+link out of the folder. `os.DirFS` does, even under `fs.Sub`.
 
 An uploaded HTML or SVG file can run scripts on your site. Serve
 uploads from another domain, or check what people upload.
@@ -109,7 +109,9 @@ uploads from another domain, or check what people upload.
 
 - Only GET and HEAD are answered.
 - A path part that starts with a dot, such as `.env` or `.git`, answers
-  not found. `.well-known` is the one exception.
+  not found. `.well-known` is the one exception. The rule reads only the
+  path asked for, so a link named `config.txt` that leads to `.env` is
+  sent. Keep secrets out of the folder you serve.
 - A path part with a tilde, or ending in a dot or a space, answers not
   found too, since Windows reads `GIT~1` as `.git`.
 - A file or folder GoSPA may not read answers 403. A file that is there
