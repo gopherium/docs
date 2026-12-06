@@ -64,17 +64,22 @@ restarted.
 
 ## How long a browser keeps a file
 
-Vite names each file it builds under `assets/` after a hash of its
-content, such as `assets/index-DWLUpakq.js`. When the content changes,
-the name does too. So a browser may keep such a file for a long time
-without asking. GoSPA counts a file as hashed when it sits under
-`assets/` and its name ends in a dash, 8 letters, digits, dashes or
-underscores, and one or more extensions, such as `.js` or `.js.map`.
-`HashedMaxAge` sets how long, one year when you leave it at zero.
+Vite names each file it builds under `assets/`, except a source map,
+after a hash of its content, such as `assets/index-DWLUpakq.js`. When
+the content changes, the name does too. So a browser may keep such a
+file for a long time without asking. GoSPA counts a file as hashed when
+it sits under `assets/` and its name ends in a dash, 8 letters, digits,
+dashes or underscores, and one or more extensions, such as `.js` or
+`.js.map`. `HashedMaxAge` sets how long, one year when you leave it at
+zero.
 
-A source map, the `.js.map` file, is an exception. Vite names it after
-the hash of its script, so it can change while its name stays the
-same.
+GoSPA looks only at the shape of the name, never at whether its 8
+characters are a hash of the file's own content. So a hashed file that
+changes but keeps its name can stay old in the browser for
+`HashedMaxAge`. A source map, the `.js.map` file, can do that, since
+Vite names it after the hash of its script. So can a file you put in
+`public/assets/` yourself when its name has that shape, such as
+`my-settings.js`, where `settings` is 8 letters.
 
 The page and every other file get `no-cache`. The browser keeps them
 but checks each one with your program on every load. While nothing
