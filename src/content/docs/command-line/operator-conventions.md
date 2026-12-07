@@ -115,6 +115,21 @@ schema. It applies every change at once and has no dry run. Never
 run `myapp seed -yes` against production, because seed stores demo
 data.
 
+A program can name the setting that holds its mail relay, such as
+`MYAPP_SMTP_HOST`. While that setting holds a value, `seed` exits 1
+before it changes anything, its dry run included:
+
+```text
+$ myapp seed -yes
+myapp: seed: MYAPP_SMTP_HOST is set, pass -allow-mail-relay to store the demo data anyway
+```
+
+Pass `-allow-mail-relay` only when you know the database is not
+production and the relay sends no real mail. A value of only spaces
+counts as unset. Only a program that names such a setting offers the
+flag, and `myapp seed -h` lists it. Elsewhere the flag exits 2 as
+one the command does not define.
+
 The first Ctrl-C, or the SIGTERM a deployment sends, asks the
 command to stop. `serve` then gives running requests time to finish,
 as [Serving](/command-line/serving/) explains. A second Ctrl-C ends

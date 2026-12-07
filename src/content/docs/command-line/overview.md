@@ -48,6 +48,13 @@ A setting is an environment variable whose name starts with
 address, so this program reads `MYAPP_DATABASE_URL`. `serve` is your
 server function, shown under [Serving](/command-line/serving/).
 
+A program that sends mail can also set `MailRelaySetting` to the
+setting that holds its mail relay, such as `SMTP_HOST`. While
+`MYAPP_SMTP_HOST` then holds a value, `seed` exits 1 and stores
+nothing, unless the command line passes `-allow-mail-relay`. Demo
+data can hold accounts that share one known password, and a real
+relay could send them mail.
+
 gonsole reads settings only through `Getenv`, never from the
 environment directly. So `main` passes `os.Getenv`, and a
 [test](/command-line/testing/) passes one that reads a map. Leave
@@ -71,7 +78,7 @@ when each one is shown.
 | `check` | checks every setting, every plugin and every command name | always |
 | `serve` | runs the server | with `Serve` |
 | `migrate` | applies every schema step, the functions that build your tables | with `Migrations` or `Plugins` |
-| `seed` | stores demo data for development, only with `-yes` | with `Seed` or `Plugins` |
+| `seed` | stores demo data for development, only with `-yes`, and asks for `-allow-mail-relay` while a mail relay is set | with `Seed` or `Plugins` |
 
 A base command that is not shown fails like an unknown command.
 Your own commands can never use these seven names.
