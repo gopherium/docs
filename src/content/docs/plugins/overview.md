@@ -12,10 +12,19 @@ loaded at runtime, so the compiler checks every plugin and there is
 no dynamic loading to go wrong. Adding or removing a plugin means
 rebuilding.
 
-pluginkit ships four things: the host that starts and stops your
-plugins, the generator that wires them in, the guard that protects
-their routes, and [hooks](/plugins/hooks/) that call every plugin
-implementing one interface.
+pluginkit ships:
+
+- The host, which starts and stops your plugins.
+- The [boot](/plugins/host-lifecycle/#booting-from-the-plugin-records),
+  which records each plugin's state, such as paused, in your own store
+  between starts.
+- The generator, which wires your plugins in.
+- The guard, which protects their routes and recovers a panic in a
+  plugin's handler.
+- [Hooks](/plugins/hooks/), which call every plugin implementing one
+  interface.
+- The [`settings` package](/plugins/settings/), which checks each
+  plugin's settings and works out their values.
 
 ## One required interface, four optional capabilities
 
@@ -82,3 +91,24 @@ came from `github.com/gopherium/pluginkit`, now archived.
 
 Read on with the [host lifecycle](/plugins/host-lifecycle/), then
 the [wiring generator](/plugins/wiring-and-manifests/).
+
+## Upgrading from 0.12.0
+
+These changes can stop code or manifests written for 0.12.0 from
+working:
+
+- The module needs Go 1.27.4.
+- `Protect` takes the plugin id first and a `RouteSettings` last. The
+  `RouteSettings` holds your middleware as `Wrap`, beside the required
+  `Answer` and `Report`. See
+  [guarding a namespace](/plugins/host-lifecycle/#guarding-a-namespace).
+- The plugin type of the list you pass to `RegisterEach` needs an
+  `ID() string` method. A `Register` that answers no plugin, or a plugin
+  whose `ID` is not its manifest id, now fails at `register`. See
+  [registering plugins one by one](/plugins/wiring-and-manifests/#registering-plugins-one-by-one).
+- `description` is read into `Manifest.Description` and no longer sits
+  in `Extra`.
+- `wire` rejects a manifest that repeats a key in one object, holds text
+  that is not valid UTF-8, or spells a key it reads in another case,
+  such as `Name`. See
+  [data about the plugin](/plugins/wiring-and-manifests/#data-about-the-plugin).
