@@ -43,6 +43,7 @@ and the generated wiring reads none of them:
 {
   "id": "events",
   "name": "Events",
+  "description": "Sells seats for the events a site holds.",
   "backend": "github.com/you/myapp/plugins/events",
   "version": "2.0.0",
   "license": "Apache-2.0",
@@ -63,6 +64,7 @@ of your application lets plugins run their own code.
 
 | Key | Shape | An example of what it can mean |
 | --- | --- | --- |
+| `description` | String | A short sentence that says what the plugin does |
 | `version` | String | The version of this release |
 | `license` | String | An SPDX expression such as `Apache-2.0` |
 | `did` | String | The package's identity once it is published |
@@ -73,15 +75,16 @@ of your application lets plugins run their own code.
 | `hooks` | List of strings | The hooks this plugin implements |
 | `defines` | List of strings or objects | The hooks this plugin offers to others. An object needs `hook`, and can add `kind` to say whether it is an action or a filter, and `fires` to say when it fires, such as on a request or from a job. A plain string `"x"` means `{"hook": "x"}` |
 | `jobs` | List of objects | Scheduled jobs. Each one needs `name` and `every` |
-| `settings` | List of objects | The plugin's settings. Each one needs `key` and `type`, and can add `default`, `label` and `help` as strings, `min` and `max` as numbers, `options` as a list of strings with the answers of a choice setting, and `of` as a string naming the content type a picker setting offers |
+| `settings` | List of objects | The plugin's settings. Each one needs `key` and `type`, and can add `default`, `label` and `help` as strings, `min` and `max` as numbers, and `options` as a list of strings with the answers of a choice setting. [Plugin settings](/plugins/settings/) lists the seven types and their rules. `wire` still reads `of`, but `settings.Check` rejects it |
 | `menu` | List of objects | Admin menu entries. Each one needs `label`, `screen` and `capability`, and can add `parent` and `icon` as strings and `position` as a whole number |
 | `screens` | String | The module your admin imports only when one of the plugin's screens opens, see [admin screens that load when opened](#admin-screens-that-load-when-opened) |
 | `screen_capabilities` | Object of strings | The capability each screen needs when no menu entry names it |
 
-`pluginkit` checks the shape of these keys and nothing more. It stops
-with an error naming the manifest when a key has the wrong JSON type,
-when a required key is missing or empty, or when a list holds an empty
-string. A screen name must be one path segment, with no `/`. Two menu
+`wire` checks the shape of these keys, how they are spelled and the
+manifest's text, and nothing more. It stops with an error naming the
+manifest when a key has the wrong JSON type, when a required key is
+missing or empty, or when a list holds an empty string. A screen name
+must be one path segment, with no `/`. Two menu
 entries may open one screen only when they ask for the same capability,
 and `screen_capabilities` may not name a screen that a menu entry
 names, because that screen takes the entry's capability. For example,
@@ -89,18 +92,33 @@ names, because that screen takes the entry's capability. For example,
 A `null` counts as leaving the key out, and inside `requires` it reads
 as an empty range. What the values mean is up to your application.
 `pluginkit` never checks that `2.0.0` is a valid version or that `24h`
-is a valid interval.
+is a valid interval. The [`settings` package](/plugins/settings/)
+checks what each setting declares, when your application calls it.
 
 Any other top-level key stays in the manifest's `Extra` field as raw
 JSON. So your application can add keys of its own, and `graphql` works
 this way. A later `pluginkit` release can give a key its own field. That
 key then leaves `Extra` with no compile error, and the changelog names
 it, so start your own keys with a prefix, such as `myapp_screens`. A key
-inside a `jobs`, `settings` or `defines` entry that the table does not
-list is dropped. The keys in the table match in any case, so `Version`
-counts as `version`, while an `Extra` key keeps the spelling the manifest
-used. Do not repeat a key. A repeated key can merge with the one before
-it, and the check sees only the merged result.
+inside a `defines`, `jobs`, `settings` or `menu` entry that the table
+does not list is dropped.
+
+Each key `wire` reads, which is every key in both tables but `graphql`,
+must be spelled in the case the tables use. That holds at the top level
+and inside each entry of `defines`, `jobs`, `settings` and `menu`.
+Another case stops the manifest, as in
+`pluginwire: plugins/events/plugin.json: the key "Version" must be spelled "version"`
+or `settings[0]: the key "Label" must be spelled "label"`. An `Extra`
+key keeps the spelling the manifest used, but it may not be a key `wire`
+reads in another case, such as `Description`.
+
+A key may appear only once in one object, at any depth, `Extra` keys
+and `requires` included. A repeated key stops the manifest with an
+error such as `the key "name" appears twice`. Text that is not valid
+UTF-8 stops it with `the manifest holds text that is not valid UTF-8`.
+An escape such as `\ud800` names only half of a character. With no
+other half after it, the manifest stops with
+`the manifest holds an escaped surrogate with no pair`.
 
 ## The generator
 
@@ -309,7 +327,8 @@ the others. A key the manifest left out stays out, and so does an empty
 list or object under a key in the table, so check those with `len`, not
 against `nil`. Each entry of `defines` is always an object. Rerun the
 generator when a manifest changes, so the index and the wiring come from
-the same run.
+the same run. Reading the index back with `json.Unmarshal` makes the
+same checks of spelling, repeated keys and text.
 
 ### Ids the generator refuses
 
@@ -426,23 +445,33 @@ host := pluginkit.NewHost(outcome.Registered...)
 
 `RegisterEach` calls each `Register` inside its own recover, so a
 plugin that panics or answers an error fails alone and the plugins
-after it still register. Each `Failure` names the plugin, the step
-`register`, and the error, and its `Panicked` field is true only for a
-recovered panic, as in
-[`StartEach`](/plugins/host-lifecycle/#starting-each-plugin-on-its-own). Store
-that failure if you want to keep the plugin paused until someone looks
-at it, the way WordPress pauses a plugin that crashed.
+after it still register. It also fails a plugin when `Register`
+answers no plugin, such as a nil pointer, with
+`pluginkit: feed register: Register answered no plugin`. It fails one
+whose `ID` is not its entry's id too, with
+`pluginkit: feed register: the plugin calls itself "news"`. Each
+`Failure` names the plugin by its entry's id, the step `register`, and
+the error, and its `Panicked` field is true only for a recovered panic,
+as in
+[`StartEach`](/plugins/host-lifecycle/#starting-each-plugin-on-its-own).
+
+To keep such a plugin paused until someone looks at it, the way
+WordPress pauses a plugin that crashed, call
+[`pluginkit.Register`](/plugins/host-lifecycle/#booting-from-the-plugin-records)
+in place of `RegisterEach`. It skips each plugin your records hold as
+inactive or not installed, and pauses each failure for you.
 
 Build each plugin's own values in the function you pass, such as a
-logger tagged with the plugin's id or the settings under its own
-prefix. That function runs outside the recover, so a panic there
-reaches your code, because it is a bug of your application, not of the
-plugin.
+logger tagged with the plugin's id or
+[the settings](/plugins/settings/) under its own prefix. That function
+runs outside the recover, so a panic there reaches your code, because
+it is a bug of your application, not of the plugin.
 
 `RegisterEach` only catches a panic in `Register` itself. A goroutine
 that `Register` starts is on its own.
 
-The list's entries take your SDK's `Plugin` type, whether it is an
-alias of `pluginkit.Plugin` or an interface your SDK declares. When it
-is your own interface, convert each plugin before you hand it to the
-host.
+The list's entries take your SDK's `Plugin` type. It can be an alias of
+`pluginkit.Plugin` or an interface your SDK declares, but it needs an
+`ID() string` method, because `RegisterEach` and `pluginkit.Register`
+take no other. When it is your own interface, convert each plugin
+before you hand it to the host.
