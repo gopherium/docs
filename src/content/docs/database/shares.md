@@ -138,9 +138,9 @@ your interface, and that interface is not nil.
 
 ## What it costs
 
-Measured on an AMD Ryzen 7 7800X3D with Go 1.27.1. Taking and giving
-back a slot costs about 35 ns. The statement deadline costs about
-300 ns. The rewrite costs about 130 ns for text with no `$` and
-about 230 ns for a short statement with several, with one
+Measured on an AMD Ryzen 7 7800X3D with Go 1.27.5. Taking and giving
+back a slot costs about 60 ns. The statement deadline costs about
+320 ns. The rewrite costs about 170 ns for text with no `$` and
+about 240 ns for a short statement with several, with one
 allocation. A whole `Exec` through a share on a fake driver takes
-about 720 ns.
+about 740 ns.
