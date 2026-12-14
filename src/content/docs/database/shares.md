@@ -47,6 +47,14 @@ slot. They end with the transaction at the latest. Read a result set
 within the statement timeout, because the rows close when it passes.
 For the same reason `Scan` never takes a `*sql.RawBytes`.
 
+## Transactions
+
+Start a transaction with `Begin` on the share, then end it with
+`Commit` or `Rollback`. Never start or end a transaction with SQL
+such as `BEGIN`, `COMMIT` or `ROLLBACK`. On both engines the share
+rejects it with `dbkit.ErrTransactionControl`. Inside a transaction
+of the share, `SAVEPOINT`, `RELEASE` and `ROLLBACK TO` still work.
+
 ## Writing parameters
 
 Write each parameter as `$1`, `$2` and so on, once, for both
