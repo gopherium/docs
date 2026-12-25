@@ -104,6 +104,9 @@ Each SQL file runs in one transaction, and a file marked
 `Migrations.Go`. Run the owners one after another, never one inside
 another.
 
+To save a record of your own with each migration, see
+[Running a statement with each migration](/database/overview/#running-a-statement-with-each-migration).
+
 ## Rebuilding a table
 
 SQLite changes most column rules only by rebuilding the table. Call

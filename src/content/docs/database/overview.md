@@ -122,6 +122,59 @@ transaction with `db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})`,
 which never waits for the writer, as [SQLite](/database/sqlite/)
 explains.
 
+## Running a statement with each migration
+
+`Migrate` applies your migrations, on
+[PostgreSQL](/database/postgres/#migrations) and on
+[SQLite](/database/sqlite/#migrations). You may want to keep a record of
+your own for each migration that ran. If you write it after `Migrate`
+returns, a crash before that write loses the record. So give `Migrate`
+the SQL statement that writes it:
+
+```go
+err := postgres.Migrate(ctx, db, postgres.Migrations{
+	Table: "core.goose_db_version",
+	FS:    migrations,
+	StatementsByVersion: map[int64]postgres.VersionStatement{
+		2: {
+			Query: "INSERT INTO core.applied (version, program) VALUES ($1, $2)",
+			Args:  []any{2, programVersion},
+		},
+	},
+})
+```
+
+The key `2` is the migration's version, the number that starts its file
+name, as in `00002_add_pages.sql`. The statement runs in the transaction
+that applies this migration, right after the migration itself. Both are
+saved, or neither is. When a later migration fails, the ones before it
+keep their records.
+
+`sqlite.Migrations` has the same field. On SQLite, write the
+placeholders as `?1` and `?2`, and the table as `core_applied`.
+
+Keep in mind:
+
+- Create the table you write to in that migration or an earlier one.
+- A migration that already ran does not run its statement, even when you
+  add the statement later.
+- Neither the statement nor its migration file may start or end a
+  transaction. A `COMMIT` there ends the transaction early, and the two
+  are no longer saved together.
+- On SQLite, write only to your main database file, never to one added
+  with `ATTACH`. After a crash, SQLite can keep the change in one file
+  and lose the change in the other.
+
+`Migrate` returns an error and runs no migration when a statement has an
+empty `Query`, when its version has no SQL migration, or when its file
+is marked `-- +goose NO TRANSACTION`.
+
+`StatementsByVersion` needs `dbkit/postgres` after v0.4.0 or
+`dbkit/sqlite` after v0.5.0. When no such version is released yet, get
+it from the main branch with
+`go get github.com/gopherium/framework/dbkit/postgres@main`, or the same
+command with `dbkit/sqlite`.
+
 ## Names and types on SQLite
 
 Several owners keep their tables in the one SQLite file, so they

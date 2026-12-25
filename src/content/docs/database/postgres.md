@@ -243,6 +243,9 @@ Go migrations come only from `Migrations.Go`, each built with
 `goose.NewGoMigration`. goose's global registry is ignored. Run the
 owners one after another, never one inside another.
 
+To save a record of your own with each migration, see
+[Running a statement with each migration](/database/overview/#running-a-statement-with-each-migration).
+
 ## Handing a database to a plain role
 
 A program that logs in to PostgreSQL as a superuser can run
