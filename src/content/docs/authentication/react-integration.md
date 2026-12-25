@@ -20,18 +20,18 @@ It ships five entry points, so you take only the layers you want:
 
 `react` and `@tanstack/react-query` are peer dependencies, meaning
 your application installs them. The `/wpds` entry also expects
-`@wordpress/ui`, and `@wordpress/icons` 20.x for its Users row. The
-`/wpds/users` entry also expects `@gopherium/godmin` 0.33.x, 0.34.x
-or 0.35.x, `@gopherium/gottext` 0.8.x, `@wordpress/dataviews` 22.x,
-`@wordpress/components` 44.x and `@wordpress/date` 6.1 or a later
-6.x. It is an
-entry of its own, so an application that only signs people in never
-installs those.
+`@wordpress/ui`, and `@wordpress/icons` 21.2.1 or a later 21.x for its
+Users row. The `/wpds/users` entry also expects `@gopherium/godmin`
+0.36.x, `@gopherium/gottext` 0.8.x, `@wordpress/dataviews` 22.3.1 or a
+later 22.x, `@wordpress/components` 45.2.1 or a later 45.x,
+`@wordpress/date` 6.4.1 or a later 6.x, and `moment` 2.31.0 or a later
+2.x, which godmin's dates entry imports. It is an entry of its own, so
+an application that only signs people in never installs those.
 
 The `/testing` entry expects `msw` 3, `vitest` 5.0.4 or a later 5.x,
 `@testing-library/react` 16.3.2 or a later 16.x, and
-`@testing-library/jest-dom` 6.9.1 or a later 6.x, or 7.x. It loads by
-`import` only.
+`@testing-library/jest-dom` 6.9.1 or a later 6.x, 7.x or 8.x. It loads
+by `import` only.
 
 ## The gate
 
@@ -439,11 +439,14 @@ const password = usePasswordField({ length: 24, userInputs: [name, email] })
 
 A message shows under the field and its meter, in red with the warning
 icon, once the field is left, an `invalid` event fires or the form's
-`reportValidity()` runs. While it is `invalid` the field has
-`aria-invalid`, which tells a screen reader, and the browser will not
-send the form. When you set a message after a send, call the form's
-`reportValidity()` in a `useEffect` that runs after that render, so
-the message shows at once.
+`reportValidity()` runs. If the person empties a required field the
+first time they are in it, leaving it shows no message. The message
+shows when they try to send the form. The browser will not send the
+form while a required field is empty or `customValidity` is `invalid`.
+Only an `invalid` `customValidity` gives the field `aria-invalid`,
+which tells a screen reader. When you set a message after a send, call
+the form's `reportValidity()` in a `useEffect` that runs after that
+render, so the message shows at once.
 
 An Add User form leaves `required` out, as WordPress's Add User shows
 no "(required)" by the password it always generates. It catches an
@@ -737,11 +740,11 @@ close icon come from godmin, so the Users page shows them in English
 until your application loads godmin's catalogue too:
 
 ```ts
-import { LIST_CHROME_DOMAIN, listChromeCatalogFor } from '@gopherium/godmin'
+import { DEFAULT_TEXT_DOMAIN, defaultDomainCatalogFor } from '@gopherium/godmin'
 
-const chrome = await listChromeCatalogFor('es-ES')
-if (chrome !== undefined) {
-	setLocaleData(chrome, LIST_CHROME_DOMAIN)
+const godminCatalog = await defaultDomainCatalogFor('es-ES')
+if (godminCatalog !== undefined) {
+	setLocaleData(godminCatalog, DEFAULT_TEXT_DOMAIN)
 }
 ```
 
