@@ -55,6 +55,14 @@ such as `BEGIN`, `COMMIT` or `ROLLBACK`. On both engines the share
 rejects it with `dbkit.ErrTransactionControl`. Inside a transaction
 of the share, `SAVEPOINT`, `RELEASE` and `ROLLBACK TO` still work.
 
+When a statement of a transaction fails, roll back and begin again.
+PostgreSQL rejects every later statement until you roll back. SQLite
+keeps the transaction open after most failures, such as a unique
+conflict, but rolls it back by itself after some, such as a write
+past its deadline or a full disk. The share then rejects every later
+statement and `Commit` with `dbkit.ErrTransactionRolledBack`, and
+`Rollback` returns nil.
+
 ## Writing parameters
 
 Write each parameter as `$1`, `$2` and so on, once, for both
