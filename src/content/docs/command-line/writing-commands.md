@@ -51,6 +51,13 @@ place on the line. Each one is required, and extra ones are refused.
 So a line without a title exits 2 with
 `myapp: report:create wants <title>` and the help page.
 
+`OptionalArgs` names the arguments after those in `Args` that a line
+may leave out, starting from the last one. `call.Args` then holds
+only the ones the line gives, so read `len(call.Args)` before you use
+one. The help page shows them in brackets, such as `[<format>]`. A
+line with more arguments than both lists name exits 2 with
+`myapp: report:send takes at most 2 arguments, got 3`.
+
 `Flags` declares the command's own flags with Go's standard `flag`
 package. gonsole may call it more than once, so it must only declare
 flags. It must not declare `-h`, `-help`, `-yes`, `-json` or `-as`,
