@@ -64,9 +64,8 @@ variable at all, so append what the test needs:
 
 ```go
 binary, env := testkit.CoverBinary(t, "MYAPP_", "myapp")
-addr := testkit.FreeAddr(t)
 cmd := exec.Command(binary, "serve")
-cmd.Env = append(env, "MYAPP_ADDR="+addr)
+cmd.Env = append(env, "MYAPP_ADDR=127.0.0.1:0")
 stderr, err := cmd.StderrPipe()
 if err != nil {
 	t.Fatal(err)
@@ -74,20 +73,29 @@ if err != nil {
 if err := cmd.Start(); err != nil {
 	t.Fatal(err)
 }
-testkit.WaitForListening(t, stderr)
+addr := testkit.WaitForListening(t, stderr)
+resp, err := http.Get("http://" + addr + "/")
+if err != nil {
+	t.Fatal(err)
+}
+_ = resp.Body.Close()
 _ = cmd.Process.Signal(syscall.SIGTERM)
 if err := cmd.Wait(); err != nil {
 	t.Errorf("Wait() = %v, want a clean exit after SIGTERM", err)
 }
 ```
 
-`FreeAddr` answers an address on your own machine that nothing
-listens on, and `serve` reads it from `MYAPP_ADDR`. On Linux,
-`FreeAddr` keeps that address for your test until the test ends. On
-other systems another program can take it before `serve` listens.
+Port 0 asks the system for any free port. `WaitForListening` blocks
+until the server logs `listening`, then returns the address from that
+line, with the port the server got. On a socket, it returns the
+socket's path.
 
-`WaitForListening` blocks until the server logs `listening`, so the
-logger `serve` hands [`gonsole.ServeListening`](/command-line/serving/)
-must write to `call.Stderr`. From there the test can send requests to
-`addr`. On a socket, the `listening` line logs the socket's path in
-place of a TCP address.
+The logger `serve` hands [`gonsole.ServeListening`](/command-line/serving/)
+must write to `call.Stderr`. It must use slog's text, JSON or default
+handler, because `WaitForListening` reads no other log format.
+
+If the test needs the address before the server starts, call
+`testkit.FreeAddr(t)`. It answers an address on your own machine that
+nothing listens on. On Linux it keeps that address for your test until
+the test ends. On other systems another program can take it before
+`serve` listens.
