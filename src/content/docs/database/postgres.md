@@ -153,15 +153,25 @@ the same rules apply to what you write in it.
 
 | Setting | `Open` |
 | --- | --- |
-| `pool_max_conns`, `pool_min_conns`, `pool_min_idle_conns` | refused |
-| `pool_health_check_period` | refused at zero or below |
-| `pool_max_conn_lifetime` | refused at zero or below |
-| `pool_max_conn_lifetime_jitter` | refused below zero |
-| `pool_ping_timeout` | refused |
-| `pool_max_conn_idle_time` | passes at any value |
+| `pool_max_conns`, `pool_min_conns`, `pool_min_idle_conns` | rejected |
+| `pool_health_check_period` | rejected at zero or below |
+| `pool_max_conn_lifetime` | rejected at zero or below |
+| `pool_max_conn_idle_time` | rejected at zero or below |
+| `pool_max_conn_lifetime_jitter` | rejected below zero |
+| `pool_ping_timeout` | rejected |
 
-The first three are refused because `MaxConns` is the only cap and
-the pool opens no idle connection.
+The first three are rejected because `MaxConns` is the only cap and
+the pool opens no idle connection. Their error message names
+`Options.MaxConns`, which means nothing to the person who edits the
+address. To name your own setting instead, read the key with
+`errors.As`:
+
+```go
+var sizeErr *postgres.PoolSizeSettingError
+if errors.As(err, &sizeErr) {
+	return fmt.Errorf("remove %s from the address, MYAPP_MAX_CONNS sizes the pool", sizeErr.Key)
+}
+```
 
 A health check period of zero makes pgx panic in the background and
 stop your program. A lifetime of zero makes every connection expire
@@ -170,12 +180,17 @@ pgx 5.11. A jitter below zero moves the expiry earlier, and a large
 one makes some connections expire as soon as they open.
 
 pgx 5.10 does not know `pool_ping_timeout` and sends it to the server,
-which then turns down every connection. At zero or below,
-`pool_max_conn_idle_time` makes pgx close each idle connection at the
-next health check.
+which then turns down every connection.
 
-Every refused address matches `dbkit.ErrAddress`, and its message
-never repeats the address. A refused pool setting names its key and
+An idle time of zero does not mean "no limit". pgx would close every
+idle connection at its next health check. To keep them longer, give a
+duration above pgx's default of 30 minutes.
+
+`PoolSizeSettingError` and the idle time check need `dbkit/postgres`
+after v0.4.0.
+
+Every rejected address matches `dbkit.ErrAddress`, and its message
+never repeats the address. A rejected pool setting names its key and
 never its value.
 
 ## Error classes
