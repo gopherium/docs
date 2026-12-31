@@ -110,6 +110,7 @@ toast, err := call.Env.Duration("TOAST_DURATION", 6*time.Second,
 | Bound | Effect |
 | --- | --- |
 | `gonsole.AllowZero()` | accepts zero too |
+| `gonsole.AtLeast(2)` | rejects a number below 2, except zero when `AllowZero` is set |
 | `gonsole.AtMost(100)` | refuses a number above 100 |
 | `gonsole.WholeMilliseconds()` | refuses a duration with a part millisecond, such as `1500us` |
 | `gonsole.Entries(2, 6)` | refuses a list of fewer than 2 or more than 6 numbers |
