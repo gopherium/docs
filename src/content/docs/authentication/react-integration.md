@@ -523,9 +523,21 @@ password again, so a password manager offers to save it.
 
 Since 0.8.0 the package covers how an account starts and how a lost
 password comes back. The server side of both is
-[invites and resets](/authentication/invites-and-resets/), served by
-`authkit` 0.12.0 or newer. On an older backend the invitation and reset
-screens get a 404.
+[invites and resets](/authentication/invites-and-resets/).
+
+Your server answers five calls for this. From 0.25.0, `authkit` has a
+handler for the first three, on its
+[`Invitations`](https://pkg.go.dev/github.com/gopherium/gouncer/authkit#Invitations).
+Put `Invite` and `Resend` behind `RequireSession`. The last two routes
+are yours to write:
+
+| Call | Handler |
+| --- | --- |
+| `POST /api/users/invite` | `Invite` |
+| `POST /api/users/invite/resend` | `Resend` |
+| `POST /api/auth/activate` | `Activate` |
+| `POST /api/auth/password-reset` | Your own, with `RequestReset` |
+| `POST /api/auth/password-reset/confirm` | Your own, with `RedeemReset` |
 
 An account starts with an invitation. Your Add User page calls
 `invite` from `/admin` with an email, a name and optionally a role,
@@ -543,10 +555,9 @@ answers `{ delivered: true }` without one.
 Resend invitation on the Users page opens a dialog that sends a new
 link to an account still waiting. The link sent before stops
 working. The dialog stays open while it sends, and says why inside
-when the send fails or godmin's write time limit runs out. When the server has no mail set up, the dialog
-shows the new link for the administrator to deliver by hand. No released
-`authkit` serves this call yet, as
-[the transport section](#talking-to-a-backend-that-is-not-rest) explains.
+when the send fails or godmin's write time limit runs out. When the
+server has no mail set up, the dialog shows the new link for the
+administrator to deliver by hand.
 
 The activation link lands on your route holding `SetPasswordScreen`:
 
@@ -621,8 +632,7 @@ can configure in more than one place.
 `resendInvite` is new in 0.16.0. If your code builds a complete
 `AuthTransport` object, add it. A transport that overrides only some
 calls needs no change. Its REST default sends `{ email }` to
-`POST /api/users/invite/resend`, which no released `authkit` serves
-yet.
+`POST /api/users/invite/resend`.
 
 ### Matching the error contract
 
