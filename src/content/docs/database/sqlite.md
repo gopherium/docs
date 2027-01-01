@@ -35,18 +35,33 @@ times `CacheSize` is what the caches may take.
 ## What Open refuses
 
 - A relative path without `BaseFolder`.
-- A missing file, unless you set `Create`. Only install and first start
-  should create.
+- A missing file, unless you set `Create`. Set it only for the install
+  and the first start.
 - A missing folder, or a link to a missing file, even with `Create`.
+- A folder, a pipe or any other path that is not a regular file.
+- A file your app cannot write, because of its permissions or a
+  read-only file system.
+- A file whose folder your app cannot write. SQLite creates two more
+  files there, such as `site.db-wal` and `site.db-shm`. When both
+  already exist, `Open` accepts the file.
 - A file or folder on a network file system, such as NFS, SMB or 9P,
   where SQLite's locks are unreliable. A Windows folder seen from WSL2,
   such as `/mnt/c`, is 9P.
 - Every database on a system other than Linux and macOS.
 
-To learn that the file or its folder is missing, check the error with
-`errors.Is(err, fs.ErrNotExist)`. For a missing file, this needs
-`dbkit/sqlite` after v0.5.0. A link to a missing file does not match.
-Its error message says what is wrong.
+`Open` does not read the file. If it is not a database, the first query
+fails, and the error names the file. An empty file becomes a new
+database, even without `Create`.
+
+To learn that the file or its folder is missing, check the error of
+`Open` with `errors.Is(err, fs.ErrNotExist)`. A link to a missing file
+does not match. Its error message says what is wrong.
+
+These need `dbkit/sqlite` after v0.5.0:
+
+- the checks on the kind of file and on write access
+- the file name in the error of the first query
+- the match for a missing file
 
 A transaction opened with `ReadOnly: true` starts with a plain `BEGIN`
 and never waits for the writer. The driver does not stop a write inside
