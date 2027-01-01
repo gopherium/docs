@@ -8,25 +8,29 @@ is the browser half of the authentication stack. It calls the
 [authkit endpoints](/authentication/sessions-over-http/) for you and
 gives your React application everything around a login.
 
-It ships five entry points, so you take only the layers you want:
+It ships six entry points, so you take only the layers you want:
 
 | Entry | Contents |
 | --- | --- |
 | `@gopherium/react-auth` | The core: gate, hooks, backend calls, typed errors, transport |
 | `@gopherium/react-auth/wpds` | Ready-made screens on the WordPress Design System |
+| `@gopherium/react-auth/wpds/account` | The Log out row for the Account menu of godmin's admin bar |
 | `@gopherium/react-auth/wpds/users` | The Users page on WordPress DataViews |
 | `@gopherium/react-auth/admin` | The user administration calls |
 | `@gopherium/react-auth/testing` | Test harness, canned responses, session seeding |
 
-`react` and `@tanstack/react-query` are peer dependencies, meaning
-your application installs them. The `/wpds` entry also expects
-`@wordpress/ui`, and `@wordpress/icons` 21.2.1 or a later 21.x for its
-Users row. The `/wpds/users` entry also expects `@gopherium/godmin`
-0.36.x, `@gopherium/gottext` 0.8.x, `@wordpress/dataviews` 22.3.1 or a
-later 22.x, `@wordpress/components` 45.2.1 or a later 45.x,
+`react`, `@tanstack/react-query` and `@wordpress/i18n` are peer
+dependencies, meaning your application installs them. The `/wpds` entry
+also expects `@wordpress/ui` 0.29.1 or a later 0.29.x, and
+`@wordpress/icons` 21.2.1 or a later 21.x for its Users row. The
+`/wpds/account` and `/wpds/users` entries also expect
+`@gopherium/godmin` 0.37.x. On top of that, `/wpds/users` expects
+`@gopherium/gottext` 0.8.x, `@wordpress/dataviews` 22.3.1 or a later
+22.x, `@wordpress/components` 45.2.1 or a later 45.x,
 `@wordpress/date` 6.4.1 or a later 6.x, and `moment` 2.31.0 or a later
-2.x, which godmin's dates entry imports. It is an entry of its own, so
-an application that only signs people in never installs those.
+2.x, which godmin's dates entry imports. `/wpds/account` and
+`/wpds/users` are entries of their own, so an application that only
+signs people in never installs those packages.
 
 The `/testing` entry expects `msw` 3, `vitest` 5.0.4 or a later 5.x,
 `@testing-library/react` 16.3.2 or a later 16.x, and
@@ -95,13 +99,19 @@ again.
   [capability source](/authentication/sessions-over-http/#requirecapability),
   the user also carries `capabilities`. It carries `grantable`, the
   roles it may hand out, when that source also answers `Grantable`, as
-  goncierge's registry does.
+  goncierge's registry does. Since 0.24.0 the user has an optional
+  `avatar`, the address of the person's picture. `authkit` does not
+  send it with the session, so it is there only when your own server or
+  transport adds it. It can be missing or `null`.
 - `can(user, capability)` answers whether that user holds a
   capability. A missing user, or a user whose session carries no list,
   holds none.
-- `useLogout()` logs out and clears every cached query except the
-  session itself, so one user's data cannot show up after the next
-  person logs in.
+- `useLogout()` returns a React Query mutation that logs out and clears
+  every cached query except the session itself, so one user's data
+  cannot show up after the next person logs in. Since 0.24.0 it takes an
+  optional function that runs when the logout fails, even if the
+  component that called the hook is no longer on screen. A logout while
+  the browser is offline fails at once.
 - `adoptSession(client, user)` installs a user who just signed in some
   other way, such as accepting an invitation. It does the same cache
   clearing as a logout, so whatever the previous account left cached
@@ -124,6 +134,8 @@ entry has every screen a login needs already built:
 - `LoginScreen`, which takes a `brand` prop and an optional
   `onForgotPassword` that shows "Lost your password?" under the card
 - `AccountPanel`, showing who is signed in with a logout control
+- `AccountMenuItems` in `/wpds/account`, the Log out row for the
+  [Account menu](#the-account-menu) of godmin's admin bar
 - `SetPasswordScreen` for the person accepting an invitation
 - `RequestResetScreen` and `ResetPasswordScreen` for a forgotten
   password
@@ -136,8 +148,9 @@ entry has every screen a login needs already built:
   administrator may do to each
 
 None of them know your router, and they stay that way by handing
-navigation back to you. `UsersPage`, for example, takes `addLink`, a
-link element from your router, for its Add User button.
+navigation back to you. `UsersPage`, for example, takes `onAdd`, a
+function that runs when the reader presses its Add button. Open your own
+create screen there.
 
 Import the stylesheet once:
 
@@ -175,16 +188,48 @@ own is added to those words. The address of a reset or an invitation
 screen holds a live token, and this keeps that address from reaching
 the site a reader goes to.
 
+### The Account menu
+
+godmin's [admin bar](/admin-ui/framing-an-application/#the-admin-bar)
+has an Account button that opens a menu, and your application fills that
+menu. Since 0.24.0, `AccountMenuItems` gives it one row, Log out:
+
+```tsx
+import { Frame } from '@gopherium/godmin'
+import { useSession } from '@gopherium/react-auth'
+import { AccountMenuItems } from '@gopherium/react-auth/wpds/account'
+
+function AdminBar() {
+	const user = useSession().data
+	const account = user ? {
+		name: user.name,
+		avatarUrl: user.avatar ?? undefined,
+		menu: <AccountMenuItems />,
+	} : undefined
+	return <Frame.Bar account={account} />
+}
+```
+
+The Account button shows the picture, or the initials of the name when
+there is none. A press on Log out signs out at once and closes the menu.
+If the logout fails, a toast says "Logout failed, please try again."
+
+The row needs godmin's
+[`Toaster`](/admin-ui/loading-and-feedback/#toasts) around your
+application. Without one, opening the Account menu throws an error.
+
 ### The Users row
 
 `usersMenuItem` is a row of a godmin
 [sidebar menu](/admin-ui/framing-an-application/#the-sidebar-menu),
 written as data: the label Users in the reader's language, the
-address `/users` and WordPress's people icon. Add it to the rows you
-give `Navigation`:
+address `/users`, WordPress's people icon and the group `manage`, which
+puts it in the menu's Manage
+[section](/admin-ui/framing-an-application/#sections). Add it to the
+rows you give `Navigation`:
 
 ```tsx
-<Navigation title="MyApp" items={[...menu, usersMenuItem]} home={<Link to="/posts" />} can={check} />
+<Navigation items={[...menu, usersMenuItem]} home={<Link to="/posts" />} can={check} />
 ```
 
 The row names no capability. To hide it from a reader who may not
@@ -207,7 +252,7 @@ each account with its avatar, its email under its name, its status
 and its role, newest first. View options can add when it was created.
 A reader can search, filter by role or status, sort by name, email or
 date, and page through the accounts. A list with no accounts says "No
-users yet" and offers the Add User link. A search or a filter that
+users yet" and offers the Add button. A search or a filter that
 finds nobody shows godmin's "No results found".
 
 Your application keeps the view, meaning the search, the filters,
@@ -216,10 +261,12 @@ the sort and the page, in its address with godmin's
 the page the result:
 
 ```tsx
+import { useNavigate } from '@tanstack/react-router'
 import { useListView, listSearch } from '@gopherium/godmin/router'
 import { UsersPage, usersListDefaults } from '@gopherium/react-auth/wpds/users'
 
 function Users() {
+	const navigate = useNavigate()
 	const list = useListView<View>(usersListDefaults({ perPage: settings?.pageSize }))
 	return (
 		<UsersPage
@@ -227,8 +274,7 @@ function Users() {
 			pageSizes={settings?.pageSizes}
 			sizesFailed={settingsFailed}
 			roleLabels={{ admin: __('Administrator'), member: __('Member') }}
-			addLink={<Link to="/users/new" />}
-			headingLevel={2}
+			onAdd={() => navigate({ to: '/users/new' })}
 		/>
 	)
 }
@@ -270,7 +316,7 @@ that is "Sorry, you are not allowed to edit this user." When at least
 one write worked, the list shows as reloading until the accounts come
 back.
 
-Everything the page takes is data:
+The page takes these props:
 
 | Prop | What it is |
 | --- | --- |
@@ -278,8 +324,8 @@ Everything the page takes is data:
 | `pageSizes`, `sizesFailed` | The page sizes your settings offer, and whether the settings failed to load. When they fail, every account shows on one page |
 | `roleLabels` | The label of each role your application declares. A role with no label reads as its stored name with a capital first letter |
 | `errorMessages` | Words for error codes only your application answers, keyed by code. The codes can come from your transport or, since 0.17.0, from your own server through the REST calls |
-| `addLink` | The link element the "Add User" button goes in |
-| `tabs`, `headingLevel` | Tabs under the header, and the level of the title |
+| `onAdd` | Runs when the reader presses Add, which a screen reader calls "Add user". Without it the page shows no Add button. It replaced `addLink` in 0.24.0 |
+| `tabs`, `headingLevel` | Tabs above the list, and the heading level of the title, 1 or 2, 1 when left out. In a frame with an admin bar, `headingLevel` changes nothing |
 | `showAvatars` | `false` when your site shows no avatars, so the page draws none |
 | `columns` | Extra columns after Role, see below |
 
@@ -735,9 +781,10 @@ Where WordPress already translates the same English, both catalogues
 use WordPress's words. The other translations are marked fuzzy,
 meaning no translator has reviewed them yet. They still show.
 
-The words of a search that finds nobody and the name of a dialog's
-close icon come from godmin, so the Users page shows them in English
-until your application loads godmin's catalogue too:
+Some words come from godmin and the WordPress packages, such as "View
+options" on the Users page, the menu's Manage label and the name of the
+bar's Account button. They stay in English until your application loads
+godmin's catalogue too:
 
 ```ts
 import { DEFAULT_TEXT_DOMAIN, defaultDomainCatalogFor } from '@gopherium/godmin'
