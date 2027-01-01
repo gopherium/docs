@@ -96,7 +96,8 @@ the [account commands](/command-line/account-commands/) give you
 ## Frontend
 
 ```sh
-pnpm add @gopherium/react-auth
+pnpm add @gopherium/react-auth @tanstack/react-query
+pnpm add @wordpress/ui @wordpress/icons
 ```
 
 Wrap your application in the gate. The example uses the ready-made
@@ -112,14 +113,21 @@ import { QueryClientProvider } from '@tanstack/react-query'
 
 const queryClient = createAuthQueryClient()
 
-<QueryClientProvider client={queryClient}>
-	<AuthGate
-		loginScreen={(onLogin) => <LoginScreen brand="MyApp" onLogin={onLogin} />}
-	>
-		<App />
-	</AuthGate>
-</QueryClientProvider>
+export function Root() {
+	return (
+		<QueryClientProvider client={queryClient}>
+			<AuthGate
+				loginScreen={(onLogin) => <LoginScreen brand="MyApp" onLogin={onLogin} />}
+			>
+				<App />
+			</AuthGate>
+		</QueryClientProvider>
+	)
+}
 ```
+
+`App` is your application. Render `<Root />` in its place, usually in
+`main.tsx`.
 
 The gate checks for a session, shows the login screen while signed
 out, and reveals your application once someone signs in. If a
@@ -128,8 +136,9 @@ session expires or is revoked later, any request that comes back
 
 Two setup notes:
 
-- `react` and `@tanstack/react-query` are peer dependencies, so
-  install them in your application.
+- `react`, `@tanstack/react-query` and the two `@wordpress` packages
+  are peer dependencies, so install them in your application. The
+  `@wordpress` ones are only for the `/wpds` screens.
 - Point your dev server's `/api` at your Go server through a proxy,
   so the browser sees one origin. The `__Host-` cookie prefix
   requires it, and without the proxy your login will not stick in
