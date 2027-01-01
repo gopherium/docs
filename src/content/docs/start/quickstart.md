@@ -131,8 +131,10 @@ export function Root() {
 
 The gate checks for a session, shows the login screen while signed
 out, and reveals your application once someone signs in. If a
-session expires or is revoked later, any request that comes back
-`401` drops it and the login screen returns on its own.
+session expires or is revoked later, a request that throws
+`UnauthorizedError` drops it, and the login screen returns on its own.
+The package's own requests throw it on a `401`. Throw it from your own
+queries too.
 
 Two setup notes:
 
