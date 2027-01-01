@@ -162,6 +162,15 @@ Import the stylesheet once:
 import '@gopherium/react-auth/wpds/style.css'
 ```
 
+It reads the design tokens of `@wordpress/theme`, the variables that
+hold the design system's colors and sizes. godmin's `base.css` loads
+them for you. Without godmin, install `@wordpress/theme` 5.2.1 or a
+later 5.x and import them yourself:
+
+```tsx
+import '@wordpress/theme/design-tokens.css'
+```
+
 ### Links under a form
 
 Since 0.20.0, `LoginScreen`, `RequestResetScreen`,
