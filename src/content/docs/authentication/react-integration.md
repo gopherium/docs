@@ -42,13 +42,17 @@ by `import` only.
 ```tsx
 const queryClient = createAuthQueryClient()
 
-<QueryClientProvider client={queryClient}>
-	<AuthGate
-		loginScreen={(onLogin) => <LoginScreen brand="MyApp" onLogin={onLogin} />}
-	>
-		<App />
-	</AuthGate>
-</QueryClientProvider>
+function Root() {
+	return (
+		<QueryClientProvider client={queryClient}>
+			<AuthGate
+				loginScreen={(onLogin) => <LoginScreen brand="MyApp" onLogin={onLogin} />}
+			>
+				<App />
+			</AuthGate>
+		</QueryClientProvider>
+	)
+}
 ```
 
 `AuthGate` checks whether there is a session and renders one of four
@@ -167,15 +171,14 @@ link. Each one is an `AuthLink`: its `label`, already in the reader's
 language, its full `href`, and an optional `rel`.
 
 ```tsx
-import { LoginScreen } from '@gopherium/react-auth/wpds'
-import type { AuthLink } from '@gopherium/react-auth/wpds'
-
-const links: AuthLink[] = [
-	{ label: __('Privacy Policy'), href: 'https://example.com/privacy' },
-	{ label: __('Terms of Service'), href: 'https://example.com/terms' },
-]
-
-<LoginScreen brand="MyApp" links={links} onLogin={onLogin} />
+<LoginScreen
+	brand="MyApp"
+	links={[
+		{ label: __('Privacy Policy'), href: 'https://example.com/privacy' },
+		{ label: __('Terms of Service'), href: 'https://example.com/terms' },
+	]}
+	onLogin={onLogin}
+/>
 ```
 
 The links stay on screen in every state, such as the message for a
@@ -342,8 +345,10 @@ const posts: UsersColumn = {
 	cells: { [account.id]: { text: '3', hidden: '3 posts by this author', link: <Link to="/posts" search={{ author: account.id }} /> } },
 }
 
-const list = useListView<View>(usersListDefaults({ perPage: 20, columns: ['posts'] }))
-<UsersPage list={list} columns={[posts]} />
+function Users() {
+	const list = useListView<View>(usersListDefaults({ perPage: 20, columns: ['posts'] }))
+	return <UsersPage list={list} columns={[posts]} />
+}
 ```
 
 On a phone the list opens without your column. When a reader turns
@@ -417,7 +422,7 @@ send the final submit through your own route in place of
 	submitLabel="Install MyApp"
 	userInputs={[title]}
 	onSubmit={(account) => installSite({ ...account, title })}
-	onCreated={() => navigate('/login')}
+	onCreated={() => navigate({ to: '/login' })}
 	before={
 		<Field.Root className="gopherium-setup__row" render={<div />}>
 			<Field.Label className="gopherium-setup__label">Site Title</Field.Label>
@@ -455,9 +460,10 @@ that sets a password, such as your Add User page.
 says about it. `PasswordField` draws it.
 
 ```tsx
-const password = usePasswordField({ length: 24, userInputs: [name, email] })
-
-<PasswordField password={password} generateFirst labelPosition="top" readOnly={sending} />
+function AddUserForm() {
+	const password = usePasswordField({ length: 24, userInputs: [name, email] })
+	return <PasswordField password={password} generateFirst labelPosition="top" readOnly={sending} />
+}
 ```
 
 - `length` is how many characters each generated password has. The
