@@ -533,8 +533,12 @@ and the server mails an activation link. No password is typed by the
 administrator, which is the point: only the invited person ever knows
 it. When the server has no mail set up, `invite` answers with the
 activation link instead. Show it read-only so the administrator can
-deliver it by hand. Either way the answer never reveals whether the
-address already had an account.
+deliver it by hand.
+
+While your server's mail works, the answer never reveals whether the
+address already had an account. With no mail set up it does. A new
+address answers with a link, and an address with an active account
+answers `{ delivered: true }` without one.
 
 Resend invitation on the Users page opens a dialog that sends a new
 link to an account still waiting. The link sent before stops
@@ -635,7 +639,7 @@ turns a wrong password into a crash instead of a form message.
 | `fetchUsers` | Throw `UnauthorizedError` when the session is gone |
 | `createUser` | Throw `UnauthorizedError`, `EmailTakenError` for a duplicate email, `ValidationError` for bad input |
 | `setUserDisabled` | Throw `UnauthorizedError` when the session is gone, and the errors [Roles in the admin functions](#roles-in-the-admin-functions) lists for it |
-| `invite` | Answer `{ delivered: true }` or `{ delivered: false, activation_link }`, the same shape whether the address is taken or fresh. Throw `ValidationError` for bad input, never `EmailTakenError` |
+| `invite` | Answer `{ delivered: true }` once the mail is sent, or `{ delivered: false, activation_link }` with no mail set up. For an address with an active account, answer `{ delivered: true }` and send nothing. Throw `UnauthorizedError` when the session is gone, `RateLimitedError` after too many calls, `ValidationError` for bad input, never `EmailTakenError` |
 | `resendInvite` | Answer the same shape as `invite`. Throw `UnauthorizedError`, `RateLimitedError`, `UserNotEditableError` for an account the reader may not edit, `ValidationError` for bad input |
 | `acceptInvite` | Return the signed-in user. Throw `InvalidTokenError` for a spent, expired or unknown link, `ValidationError` for a rejected password |
 | `requestPasswordReset` | Answer nothing about the address. Throw `RateLimitedError` when the limiter refuses |
