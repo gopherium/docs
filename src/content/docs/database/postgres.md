@@ -26,6 +26,52 @@ connection, and the pool keeps no minimum of idle ones. `h.Close`
 closes the view, then the pool, and waits until every borrowed
 connection is given back.
 
+## Waiting for a lock
+
+A query waits while another connection holds a lock it needs. By
+default that wait has no limit. Set `LockTimeout` to give it one:
+
+```go
+h, err := postgres.Open(cfg.DatabaseURL, postgres.Options{
+	MaxConns:    cfg.MaxConns,
+	LockTimeout: cfg.LockTimeout,
+})
+```
+
+A query that reaches the limit fails, and [`Classify`](#error-classes)
+turns its error into `dbkit.ErrBusy`. Each wait counts on its own, so
+a statement that waits for three locks can take three times as long.
+
+Zero keeps the `lock_timeout` of the address or the server. A positive
+value replaces both.
+
+Use a few seconds. `Open` accepts 1 millisecond, but PostgreSQL also
+takes short locks of its own. With a limit of a few milliseconds,
+writes can fail even when no two of them touch the same row. Below 1
+second, an `ALTER TABLE` can fail while an automatic vacuum of its
+table runs.
+
+The limit also counts inside [`Migrate`](#migrations):
+
+- A migration that reaches it is undone, and you can run it again.
+- A migration marked `NO TRANSACTION` is not undone. A stopped
+  `CREATE INDEX CONCURRENTLY` leaves an invalid index behind. Run such
+  a migration on a handle without `LockTimeout`. If one did stop, drop
+  the index before you run it again. `IF NOT EXISTS` would skip the
+  invalid index, and the migration would count as done.
+- The wait for another `Migrate` to finish is not part of it.
+
+To change the limit for one transaction, use `SET LOCAL lock_timeout`.
+A plain `SET` stays on the connection, and the next query that borrows
+it gets that value.
+
+PgBouncer rejects a login that sets `lock_timeout`. From version 1.26
+you can allow it in `track_extra_parameters`. Do not list it in
+`ignore_startup_parameters`, because the limit is then gone without an
+error.
+
+`LockTimeout` needs `dbkit/postgres` after v0.4.0.
+
 ## Addresses
 
 `Open` checks the address with `CheckAddress` first. Call it yourself
