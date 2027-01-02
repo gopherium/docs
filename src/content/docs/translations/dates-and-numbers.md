@@ -1,6 +1,6 @@
 ---
 title: Dates and numbers
-description: Writing dates, times, numbers and money in one format for every reader, whatever language the screens speak.
+description: Writing dates, times, numbers, money and file sizes in one format for every reader, whatever language the screens speak.
 ---
 
 A screen in English can still write dates and numbers the European
@@ -29,6 +29,7 @@ Until you do, every helper below writes in the reader's language.
 | `formatTime(at)` | hours and minutes, on the format locale's clock | 09:05 |
 | `formatNumber(value)` | a number, its thousands always grouped | 1.234,56 |
 | `formatMoney(amount, 'EUR')` | an amount of a currency | 1.234,56 € |
+| `formatBytes(bytes, unitSymbols)` | a number of bytes in the largest unit that fits | 694 B |
 | `formatWeekday(at)` | the name of the day, in the reader's language | Wednesday |
 | `formatList(items)` | words joined as a list, in the reader's language | Height, Weight |
 
@@ -49,6 +50,24 @@ as a second argument, such as `{ month: 'long' }`. `dateStyle` and the
 single fields work, and `timeStyle` throws. To show a time, call
 `formatTime`. `formatNumber` takes the `Intl.NumberFormatOptions`,
 such as `{ maximumFractionDigits: 2 }`.
+
+`formatBytes` needs gottext 0.8.3 or later. It writes the unit symbols
+you hand it, from bytes up, so translate them in your own catalogue:
+
+```ts
+formatBytes(4509715661, [
+	_x('B', 'unit symbol', 'myapp'),
+	_x('KB', 'unit symbol', 'myapp'),
+	_x('MB', 'unit symbol', 'myapp'),
+	_x('GB', 'unit symbol', 'myapp'),
+], { maximumFractionDigits: 1 })
+```
+
+That writes 4,2 GB. Each unit holds 1024 of the one before it, and a
+size past the last unit stays in that unit. It writes no decimals
+unless the options ask for them. Keep the list in the call. At the top
+of a file it runs before the catalogue loads, so its symbols stay in
+English.
 
 For a date in a list cell, use godmin's
 [`listDate`](/admin-ui/lists/#dates-in-a-list), which follows the
